@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReShift — Give Your Books a Second Life</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700;9..144,900&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+  :root{
+    --bg: #F4F5EF;
+    --bg-2: #ECEEE4;
+    --surface: #FFFFFF;
+    --ink: #1C2621;
+    --ink-soft: #4B584F;
+    --muted: #8A9188;
+    --brand: #2F5D50;
+    --brand-dark: #203F37;
+    --brand-tint: #E4EEE9;
+    --gold: #C99A3E;
+    --gold-tint: #F6ECD6;
+    --wine: #8C3B4A;
+    --wine-tint: #F3E4E6;
+    --line: rgba(28,38,33,0.10);
+    --shadow: 0 2px 4px rgba(28,38,33,0.04), 0 12px 28px rgba(28,38,33,0.08);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: var(--bg);
+    background-image: radial-gradient(circle at 15% 0%, rgba(47,93,80,0.06), transparent 45%),
+                       radial-gradient(circle at 90% 10%, rgba(201,154,62,0.08), transparent 40%);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a{ color:inherit; }
+  ::selection{ background: var(--gold-tint); }
+
+  /* ---------- Hero ---------- */
+  .hero{
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 44px 20px 20px;
+    text-align:center;
+  }
+  .wordmark{
+    position:relative;
+    display:inline-block;
+    font-family:'Fraunces', serif;
+    font-weight: 700;
+    font-size: clamp(38px, 9vw, 64px);
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .wordmark::before{
+    content: attr(data-text);
+    position:absolute;
+    top: 4px; left: 4px;
+    z-index:-1;
+    color: var(--brand);
+    opacity:0.16;
+  }
+  .tagline{
+    margin: 14px auto 0;
+    max-width: 420px;
+    font-size: 15px;
+    color: var(--ink-soft);
+    line-height:1.55;
+  }
+  .tagline em{ color: var(--brand); font-style: normal; font-weight:600; }
+
+  .stats-row{
+    display:flex;
+    justify-content:center;
+    gap: 12px;
+    margin-top: 26px;
+    flex-wrap: wrap;
+  }
+  .stat{
+    text-align:left;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 12px 18px;
+    min-width: 128px;
+    box-shadow: var(--shadow);
+    display:flex;
+    align-items:center;
+    gap: 10px;
+  }
+  .stat svg{ width:18px; height:18px; color: var(--brand); flex-shrink:0; }
+  .stat .stat-text{ display:flex; flex-direction:column; }
+  .stat .num{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size: 19px;
+    color: var(--brand-dark);
+    line-height:1.2;
+  }
+  .stat .num small{ font-family:'Inter',sans-serif; font-weight:500; font-size:12px; color: var(--ink-soft); }
+  .stat .lbl{
+    font-family:'IBM Plex Mono', monospace;
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ---------- Controls ---------- */
+  .controls{
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(244,245,239,0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 20px;
+    margin-top: 30px;
+  }
+  .controls-inner{
+    max-width: 1080px;
+    margin: 0 auto;
+    display:flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .search-row{ display:flex; align-items:center; gap:10px; }
+  .search-box{
+    flex:1;
+    display:flex;
+    align-items:center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 10px 16px;
+    box-shadow: var(--shadow);
+    transition: border-color .15s;
+  }
+  .search-box:focus-within{ border-color: var(--brand); }
+  .search-box svg{ width:16px; height:16px; color: var(--muted); flex-shrink:0; }
+  .search-box input{
+    flex:1; border:none; outline:none; background:transparent;
+    font-family:'Inter',sans-serif; font-size: 14px; color: var(--ink);
+  }
+  .search-box input::placeholder{ color: var(--muted); }
+  .icon-btn{
+    flex-shrink:0; width:40px; height:40px; border-radius:999px;
+    border:1px solid var(--line); background: var(--surface); color: var(--brand);
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+    box-shadow: var(--shadow);
+  }
+  .icon-btn svg{ width:17px; height:17px; }
+  .icon-btn.spin svg{ animation: spin .7s linear; }
+  @keyframes spin{ to{ transform: rotate(360deg);} }
+
+  .filter-row{ display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; padding-bottom:2px;}
+  .filter-row::-webkit-scrollbar{ display:none; }
+  .chip{
+    flex-shrink:0; font-family:'IBM Plex Mono', monospace; font-size:11.5px; letter-spacing:0.03em;
+    padding: 7px 14px; border-radius:999px; border:1px solid var(--line); background: var(--surface);
+    color: var(--ink-soft); cursor:pointer; white-space:nowrap; transition: all .15s;
+  }
+  .chip.active{ background: var(--brand); border-color: var(--brand); color:#fff; font-weight:600; }
+  .toggle-sold{
+    margin-left:auto; display:flex; align-items:center; gap:8px;
+    font-family:'Inter', sans-serif; font-size:12.5px; color: var(--ink-soft);
+    cursor:pointer; padding:7px 4px; flex-shrink:0; user-select:none;
+  }
+  .toggle-sold input{ display:none; }
+  .switch{
+    position:relative; width:34px; height:19px; border-radius:999px;
+    background: var(--line); transition: background .18s; flex-shrink:0;
+  }
+  .switch::after{
+    content:""; position:absolute; top:2px; left:2px; width:15px; height:15px;
+    border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(0,0,0,0.25);
+    transition: transform .18s;
+  }
+  .toggle-sold input:checked + .switch{ background: var(--brand); }
+  .toggle-sold input:checked + .switch::after{ transform: translateX(15px); }
+
+  .count-line{
+    max-width:1080px; margin: 14px auto 0; padding: 0 20px;
+    font-family:'IBM Plex Mono', monospace; font-size: 11px; color: var(--muted); letter-spacing:0.04em;
+  }
+
+  /* ---------- Grid & Cards ---------- */
+  .grid{
+    max-width: 1120px; margin: 16px auto 70px; padding: 0 16px;
+    display:grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px;
+  }
+  .card{
+    background: var(--surface); border-radius: 14px; overflow:hidden;
+    box-shadow: var(--shadow); display:flex; flex-direction:column;
+    border: 1px solid var(--line);
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+  .card:hover{ transform: translateY(-3px); box-shadow: 0 4px 10px rgba(28,38,33,0.06), 0 20px 34px rgba(28,38,33,0.12); }
+
+  .media{
+    position:relative;
+    aspect-ratio: 3/4;
+    background: linear-gradient(160deg, var(--brand-tint), #fff);
+    overflow:hidden;
+  }
+  .media img{
+    width:100%; height:100%; object-fit: cover; display:block;
+  }
+  .spine-fallback{
+    width:100%; height:100%; display:flex; align-items:center; justify-content:center;
+    font-family:'Fraunces', serif; font-weight:700; font-size: 30px; color: rgba(255,255,255,0.94);
+    position:relative;
+  }
+  .spine-fallback::after{
+    content:""; position:absolute; inset:0;
+    background: repeating-linear-gradient(90deg, rgba(255,255,255,0.06) 0 2px, transparent 2px 6px);
+  }
+  .spine-fallback span{ position:relative; z-index:1; }
+  .lang-english{ background: linear-gradient(150deg,#2F5D50,#203F37); }
+  .lang-hindi{ background: linear-gradient(150deg,#8C3B4A,#5f2530); }
+  .lang-gujarati{ background: linear-gradient(150deg,#3f5470,#2a394c); }
+  .lang-other{ background: linear-gradient(150deg,#6b5427,#4a3b1f); }
+
+  .off-badge{
+    position:absolute; top:10px; right:10px;
+    background: var(--gold); color: #241a05;
+    font-family:'IBM Plex Mono', monospace; font-weight:700; font-size: 11px;
+    padding: 4px 9px; border-radius: 999px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  .ribbon{
+    position:absolute; top:10px; left:10px;
+    background: var(--wine); color:#fff;
+    font-family:'Inter', sans-serif; font-size:11px; font-weight:600; letter-spacing:0.02em;
+    padding: 4px 10px; border-radius: 999px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+  }
+  .card.sold .media img, .card.sold .spine-fallback{ filter: grayscale(0.5) brightness(0.8); }
+  .card.sold .body{ opacity:0.6; }
+
+  .body{ padding: 13px 14px 14px; display:flex; flex-direction:column; gap:7px; flex:1; }
+  .code-line{
+    font-family:'IBM Plex Mono', monospace; font-size:10px; letter-spacing:0.05em;
+    color: var(--muted); text-transform:uppercase;
+  }
+  .title{ font-family:'Fraunces', serif; font-weight:600; font-size:16.5px; line-height:1.25; }
+  .author{ font-size:12.5px; color: var(--ink-soft); font-style: italic; }
+  .tags{ display:flex; gap:6px; flex-wrap:wrap; margin-top:1px; }
+  .tag{ font-family:'IBM Plex Mono', monospace; font-size:9.5px; padding:3px 7px; border-radius:4px; letter-spacing:0.03em; }
+  .tag-condition{ background: var(--brand-tint); color: var(--brand-dark); }
+  .tag-lang{ background: var(--wine-tint); color: var(--wine); }
+
+  .shift{ margin-top:6px; }
+  .shift-track{ height:5px; border-radius:3px; background: var(--line); overflow:hidden; }
+  .shift-fill{ height:100%; border-radius:3px; background: linear-gradient(90deg, var(--gold), var(--brand)); }
+  .shift-labels{ display:flex; justify-content:space-between; align-items:baseline; margin-top:5px; }
+  .mrp{ font-family:'IBM Plex Mono', monospace; font-size:12px; color:#A79A76; text-decoration: line-through; }
+  .youpay{ font-family:'Fraunces', serif; font-weight:700; font-size:20px; color: var(--brand-dark); }
+  .price-request{ font-size:12.5px; color: var(--muted); font-style: italic; }
+
+  .buy-btn{
+    margin-top: 9px; display:flex; align-items:center; justify-content:center; gap:7px;
+    text-decoration:none; background: var(--brand); color:#fff;
+    font-family:'Inter',sans-serif; font-size:13px; font-weight:600;
+    padding: 10.5px 12px; border-radius: 9px; transition: background .15s, transform .1s;
+  }
+  .buy-btn:hover{ background: var(--brand-dark); }
+  .buy-btn:active{ transform: scale(0.98); }
+  .buy-btn svg{ width:15px; height:15px; }
+  .buy-btn.disabled{ background: var(--line); color: var(--muted); pointer-events:none; }
+
+  /* ---------- States ---------- */
+  .state-msg{
+    max-width: 560px; margin: 60px auto; text-align:center; color: var(--muted);
+    font-family:'IBM Plex Mono', monospace; font-size: 13px; padding:0 20px; line-height:1.7;
+  }
+  .state-msg strong{ color: var(--brand-dark); }
+
+  footer{
+    text-align:center; padding: 22px; font-family:'IBM Plex Mono', monospace;
+    font-size: 10px; color: var(--muted); letter-spacing:0.05em; border-top:1px solid var(--line);
+  }
+
+  @media (max-width: 480px){
+    .grid{ grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap:12px; }
+    .title{ font-size:14.5px; }
+    .youpay{ font-size:18px; }
+    .stats-row{ gap:18px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="wordmark" data-text="ReShift">ReShift</div>
+  <p class="tagline">A small shelf of pre-loved books — <em>give your books a second life</em>.</p>
+  <div class="stats-row" id="statsRow"></div>
+</div>
+
+<div class="controls">
+  <div class="controls-inner">
+    <div class="search-row">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="searchInput" type="text" placeholder="Search title, author or code…" autocomplete="off">
+      </div>
+      <button class="icon-btn" id="refreshBtn" title="Refresh shelf">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+      </button>
+    </div>
+    <div class="filter-row" id="langFilters">
+      <button class="chip active" data-lang="all">All languages</button>
+      <label class="toggle-sold">Show rehomed books <input type="checkbox" id="showSold"><span class="switch"></span></label>
+    </div>
+  </div>
+</div>
+
+<div class="count-line" id="countLine"></div>
+<div id="grid" class="grid"></div>
+<div id="stateMsg"></div>
+
+<footer>ReShift · updated live from the shelf's ledger</footer>
+
+<script>
+const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTOZRh61P9_iUi0KQAUHF0-BQWzgHPhFc-roJNyLICPlpki2hLKge78OOlQQsW8UHbOY0U6MSvC_J2g/pub?output=csv";
+
+let allBooks = [];
+let activeLang = "all";
+let showSold = false;
+
+function normKey(k){ return k.trim().toLowerCase(); }
+function cleanRow(row){ const out={}; for(const k in row){ out[normKey(k)] = (row[k]||"").toString().trim(); } return out; }
+
+function parsePrice(str){
+  if(!str) return null;
+  const m = str.match(/([\d,.]+)/);
+  if(!m) return null;
+  return parseFloat(m[1].replace(/,/g,""));
+}
+function parseYouPay(str){
+  if(!str) return { price:null, off:null };
+  const priceMatch = str.match(/([\d,.]+)/);
+  const offMatch = str.match(/\(([\d.]+)%/);
+  return {
+    price: priceMatch ? parseFloat(priceMatch[1].replace(/,/g,"")) : null,
+    off: offMatch ? offMatch[1] : null
+  };
+}
+function driveImageUrl(link){
+  if(!link) return null;
+  let m = link.match(/\/d\/([a-zA-Z0-9_-]+)/);
+  if(!m) m = link.match(/id=([a-zA-Z0-9_-]+)/);
+  if(!m) return link;
+  return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w600`;
+}
+function langClass(lang){
+  const l=(lang||"").toLowerCase();
+  if(l.includes("english")) return "lang-english";
+  if(l.includes("hindi")) return "lang-hindi";
+  if(l.includes("gujr") || l.includes("gujar")) return "lang-gujarati";
+  return "lang-other";
+}
+function langLabel(lang){
+  const l=(lang||"").toLowerCase();
+  if(l.includes("english")) return "english";
+  if(l.includes("hindi")) return "hindi";
+  if(l.includes("gujr") || l.includes("gujar")) return "gujarati";
+  return l;
+}
+function initials(name){
+  if(!name) return "?";
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if(words.length===1) return words[0].slice(0,2).toUpperCase();
+  return (words[0][0]+words[1][0]).toUpperCase();
+}
+function escapeHtml(s){ return (s||"").replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function titleCase(s){ return (s||"").replace(/\s+/g," ").trim(); }
+
+function render(){
+  const grid = document.getElementById("grid");
+  const stateMsg = document.getElementById("stateMsg");
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+
+  let books = allBooks.filter(b=>b.name);
+  if(activeLang!=="all"){ books = books.filter(b=>langLabel(b.language)===activeLang); }
+  if(!showSold){ books = books.filter(b=>b.status!=="sold"); }
+  if(q){
+    books = books.filter(b=>
+      b.name.toLowerCase().includes(q) ||
+      (b.author||"").toLowerCase().includes(q) ||
+      (b.code||"").toLowerCase().includes(q)
+    );
+  }
+
+  document.getElementById("countLine").textContent = books.length + (books.length===1 ? " book found" : " books found");
+
+  if(books.length===0){
+    grid.innerHTML="";
+    stateMsg.innerHTML = `<div class="state-msg">No books match <strong>"${escapeHtml(q||activeLang)}"</strong>. Try a different search or clear filters.</div>`;
+    return;
+  }
+  stateMsg.innerHTML="";
+
+  grid.innerHTML = books.map(b=>{
+    const sold = b.status==="sold";
+    const lc = langClass(b.language);
+    const imgUrl = driveImageUrl(b.photo);
+    const ratio = (b.mrp && b.youpay && b.mrp>0) ? Math.min(100, Math.max(8,(b.youpay/b.mrp)*100)) : null;
+
+    const mediaInner = imgUrl
+      ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(b.name)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'spine-fallback ${lc}',innerHTML:'<span>${escapeHtml(initials(b.name))}</span>'}))">`
+      : `<div class="spine-fallback ${lc}"><span>${escapeHtml(initials(b.name))}</span></div>`;
+
+    return `
+      <div class="card ${sold?'sold':''}">
+        <div class="media">
+          ${mediaInner}
+          ${sold ? `<div class="ribbon">Rehomed</div>` : (b.off ? `<div class="off-badge">-${escapeHtml(b.off)}%</div>` : "")}
+        </div>
+        <div class="body">
+          ${b.code ? `<div class="code-line">${escapeHtml(b.code)}</div>` : ""}
+          <div class="title">${escapeHtml(titleCase(b.name))}</div>
+          ${b.author ? `<div class="author">${escapeHtml(b.author)}</div>` : ""}
+          <div class="tags">
+            ${b.condition && b.condition!=="-" ? `<span class="tag tag-condition">${escapeHtml(b.condition)}</span>` : ""}
+            ${b.language ? `<span class="tag tag-lang">${escapeHtml(langLabel(b.language))}</span>` : ""}
+          </div>
+          ${ratio!==null ? `
+            <div class="shift">
+              <div class="shift-track"><div class="shift-fill" style="width:${ratio}%"></div></div>
+              <div class="shift-labels">
+                <span class="mrp">₹${b.mrp}</span>
+                <span class="youpay">₹${b.youpay}</span>
+              </div>
+            </div>
+          ` : `<div class="price-request">price on request</div>`}
+          <a class="buy-btn ${sold?'disabled':''}" href="${sold?'#':escapeHtml(b.whatsapp)}" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.39 1.26 4.81L2 22l5.42-1.42a9.87 9.87 0 0 0 4.62 1.18h.01c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.14c-.24.68-1.4 1.3-1.93 1.38-.5.08-1.11.11-1.79-.11-.41-.13-.94-.31-1.62-.6-2.85-1.23-4.71-4.1-4.85-4.29-.14-.19-1.16-1.54-1.16-2.94 0-1.4.73-2.09 1-2.38.26-.28.57-.36.76-.36h.55c.18 0 .41-.07.64.49.24.57.81 1.98.88 2.12.07.14.11.31.02.5-.09.19-.14.31-.28.47-.14.17-.29.37-.42.5-.14.14-.28.29-.12.57.16.28.72 1.19 1.55 1.93 1.06.95 1.96 1.24 2.24 1.38.28.14.44.12.61-.07.16-.19.7-.81.89-1.09.19-.28.37-.23.62-.14.26.09 1.63.77 1.91.91.28.14.46.21.53.33.07.12.07.68-.17 1.36z"/></svg>
+            ${sold ? "Already rehomed" : "Buy on WhatsApp"}
+          </a>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function buildLangFilters(){
+  const langs = new Set();
+  allBooks.forEach(b=>{ if(b.language) langs.add(langLabel(b.language)); });
+  const row = document.getElementById("langFilters");
+  const toggle = row.querySelector(".toggle-sold");
+  [...langs].sort().forEach(l=>{
+    const btn = document.createElement("button");
+    btn.className="chip"; btn.dataset.lang=l;
+    btn.textContent = l.charAt(0).toUpperCase()+l.slice(1);
+    btn.addEventListener("click",()=>setActiveLang(l,btn));
+    row.insertBefore(btn, toggle);
+  });
+}
+function setActiveLang(lang, btnEl){
+  activeLang = lang;
+  document.querySelectorAll(".chip").forEach(c=>c.classList.remove("active"));
+  btnEl.classList.add("active");
+  render();
+}
+
+function renderStats(){
+  const available = allBooks.filter(b=>b.name && b.status!=="sold").length;
+  const prices = allBooks.filter(b=>b.name && b.status!=="sold" && b.youpay).map(b=>b.youpay);
+  const minPrice = prices.length ? Math.min(...prices) : null;
+  const langs = new Set(allBooks.filter(b=>b.language).map(b=>langLabel(b.language)));
+  document.getElementById("statsRow").innerHTML = `
+    <div class="stat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      <div class="stat-text"><span class="num">${available}</span><span class="lbl">on the shelf</span></div>
+    </div>
+    ${minPrice!==null ? `
+    <div class="stat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41 11 3.83 3.83 11l9.58 9.59a2 2 0 0 0 2.83 0l4.35-4.35a2 2 0 0 0 0-2.83z"/><circle cx="7.5" cy="7.5" r="1" fill="currentColor" stroke="none"/></svg>
+      <div class="stat-text"><span class="num">₹${minPrice}<small>+</small></span><span class="lbl">starting at</span></div>
+    </div>` : ""}
+    <div class="stat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/></svg>
+      <div class="stat-text"><span class="num">${langs.size}</span><span class="lbl">languages</span></div>
+    </div>
+  `;
+}
+
+async function loadBooks(){
+  const stateMsg = document.getElementById("stateMsg");
+  const grid = document.getElementById("grid");
+  grid.innerHTML="";
+  stateMsg.innerHTML = `<div class="state-msg">Fetching the latest shelf…</div>`;
+
+  try{
+    const res = await fetch(SHEET_CSV_URL + "&_=" + Date.now());
+    if(!res.ok) throw new Error("Network response was not ok");
+    const csvText = await res.text();
+    const parsed = Papa.parse(csvText, { header:true, skipEmptyLines:true });
+
+    allBooks = parsed.data.map(raw=>{
+      const row = cleanRow(raw);
+      const yp = parseYouPay(row["you pay"]);
+      return {
+        code: row["code"] || row["book code"] || "",
+        name: (row["book name"]||"").trim(),
+        author: row["author"] || "",
+        language: row["language"] || "",
+        condition: row["condition"] || "",
+        mrp: parsePrice(row["real mrp"]),
+        youpay: yp.price,
+        off: yp.off,
+        status: (row["status"]||"").toLowerCase().includes("sold") ? "sold" : "available",
+        whatsapp: row["whatsapp link"] || "#",
+        photo: row["photo link"] || ""
+      };
+    });
+
+    buildLangFilters();
+    renderStats();
+    render();
+  }catch(err){
+    stateMsg.innerHTML = `<div class="state-msg">Couldn't load the shelf right now.<br><strong>${escapeHtml(err.message)}</strong><br>Check your internet connection and tap refresh.</div>`;
+    console.error(err);
+  }
+}
+
+document.getElementById("searchInput").addEventListener("input", render);
+document.getElementById("showSold").addEventListener("change",(e)=>{ showSold=e.target.checked; render(); });
+document.querySelector('[data-lang="all"]').addEventListener("click",(e)=>setActiveLang("all", e.target));
+document.getElementById("refreshBtn").addEventListener("click",(e)=>{
+  const btn = e.currentTarget;
+  btn.classList.add("spin");
+  loadBooks().finally(()=>setTimeout(()=>btn.classList.remove("spin"),700));
+});
+
+loadBooks();
+</script>
+</body>
+</html>
